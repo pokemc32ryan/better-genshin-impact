@@ -112,7 +112,7 @@ BetterGI · 更好的原神， 一个基于计算机视觉技术，意图让原�
 - Apple Silicon Mac（M1/M2/M3/M4）
 - [.NET 10 SDK (arm64)](https://dotnet.microsoft.com/download/dotnet/10.0)
 - Xcode Command Line Tools（`xcode-select --install`，用于编译 `libBgiMacNative.dylib`）
-- PlayCover + 原神（`16:9` 窗口或全屏）+ 键鼠插件（如 `UnideskInput.dylib`）
+- PlayCover + 原神（`16:9` 窗口或全屏）+ 键鼠插件（推荐 [UnideskInput](https://github.com/viatearz/UnideskInput)）
 
 ### 编译与打包
 ```bash
@@ -157,6 +157,7 @@ open dist/BetterGI.app
 * [HutaoFisher](https://github.com/myHuTao-qwq/HutaoFisher)
 * [minimap](https://github.com/tignioj/minimap)
 * [kachina-installer](https://github.com/YuehaiTeam/kachina-installer)
+* [UnideskInput](https://github.com/viatearz/UnideskInput)（macOS PlayCover 键鼠插件）
 
 另外特别感谢 [@Lightczx](https://github.com/Lightczx) 和 [@emako](https://github.com/emako) 对本项目的指导与贡献
 
