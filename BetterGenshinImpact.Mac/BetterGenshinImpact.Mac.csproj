@@ -1,0 +1,132 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <AssemblyName>BetterGI.Mac</AssemblyName>
+    <RootNamespace>BetterGenshinImpact</RootNamespace>
+    <Version>0.67.2-mac.1</Version>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <LangVersion>14.0</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <DefineConstants>$(DefineConstants);MACOS</DefineConstants>
+    <RuntimeIdentifier>osx-arm64</RuntimeIdentifier>
+    <BuiltInComInteropSupport>false</BuiltInComInteropSupport>
+    <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
+    <NoWarn>$(NoWarn);CS0169;CS0618;CS8600;CS8601;CS8602;CS8603;CS8604;CS8618;CS8625;CA1416</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <!-- Avalonia + FluentAvaloniaUI (Native macOS Fluent Design Window) -->
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.1.6" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.1.6" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.6" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.1.6" />
+    <PackageReference Include="FluentAvaloniaUI" Version="3.1.0" />
+  </ItemGroup>
+
+  <!-- BetterGI Cross-Platform Core + macOS ARM64 Native Runtimes -->
+  <ItemGroup>
+    <PackageReference Include="Anthropic" Version="12.53.0" />
+    <PackageReference Include="BetterGI.Assets.Map" Version="1.0.28" />
+    <PackageReference Include="BetterGI.Assets.Model" Version="1.0.41" />
+    <PackageReference Include="BetterGI.Assets.Other" Version="1.0.32" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.2.2" />
+    <PackageReference Include="Clipper2" Version="2.0.0" />
+    <PackageReference Include="CsTrees" Version="1.0.5" />
+    <PackageReference Include="CsTrees.MEAI" Version="1.0.2" />
+    <PackageReference Include="DeviceId" Version="6.9.0" />
+    <PackageReference Include="HungarianAlgorithm" Version="2.3.5" />
+    <PackageReference Include="LibGit2Sharp" Version="0.31.0" />
+    <PackageReference Include="LazyCache" Version="2.4.0" />
+    <PackageReference Include="MailKit" Version="4.16.0" />
+    <PackageReference Include="Markdig" Version="1.3.2" />
+    <PackageReference Include="Melanchall.DryWetMidi" Version="8.0.3" />
+    <PackageReference Include="Microsoft.Extensions.AI" Version="10.6.0" />
+    <PackageReference Include="Microsoft.Extensions.AI.OpenAI" Version="10.6.0" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.12" />
+    <PackageReference Include="Microsoft.Extensions.Caching.Memory" Version="10.0.12" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.12" />
+    <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.12" />
+    <PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.2.0" />
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.21.0" />
+    <PackageReference Include="MimeKit" Version="4.16.0" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+    <PackageReference Include="SkiaSharp" Version="3.119.4" />
+    <PackageReference Include="OpenccNetLib" Version="1.7.0" />
+    <PackageReference Include="OpenCvSharp4" Version="4.13.0.20261107" />
+    <PackageReference Include="OpenCvSharp4.runtime.osx.arm64" Version="4.13.0.20261107" />
+    <PackageReference Include="Microsoft.ClearScript.V8" Version="7.4.5" />
+    <PackageReference Include="Microsoft.ClearScript.V8.Native.osx-arm64" Version="7.4.5" />
+    <PackageReference Include="NCalc" Version="6.2.0" />
+    <PackageReference Include="Semver" Version="3.0.0" />
+    <PackageReference Include="Serilog.Extensions.Logging" Version="9.0.1" />
+    <PackageReference Include="Serilog.Sinks.Console" Version="6.0.0" />
+    <PackageReference Include="Serilog.Sinks.File" Version="6.0.0" />
+    <PackageReference Include="System.Drawing.Common" Version="10.0.7" ExcludeAssets="all" />
+    <PackageReference Include="System.IO.Hashing" Version="10.0.12" />
+    <PackageReference Include="YamlDotNet" Version="16.3.0" />
+    <PackageReference Include="YoloSharp" Version="6.0.3" />
+  </ItemGroup>
+
+  <!-- Native macOS ScreenCaptureKit + CGEvent bridge dylib -->
+  <ItemGroup>
+    <None Include="..\MacNative\libBgiMacNative.dylib" CopyToOutputDirectory="PreserveNewest" Link="libBgiMacNative.dylib" />
+  </ItemGroup>
+
+  <!-- Fischless cross-platform interfaces -->
+  <ItemGroup>
+    <Compile Include="..\Fischless.GameCapture\IGameCapture.cs" Link="Shared\Fischless.GameCapture\IGameCapture.cs" />
+    <Compile Include="..\Fischless.GameCapture\GameCaptureFrame.cs" Link="Shared\Fischless.GameCapture\GameCaptureFrame.cs" />
+    <Compile Include="..\Fischless.GameCapture\CaptureModes.cs" Link="Shared\Fischless.GameCapture\CaptureModes.cs" />
+    <Compile Include="..\Fischless.GameCapture\CaptureModeExtensions.cs" Link="Shared\Fischless.GameCapture\CaptureModeExtensions.cs" />
+    <Compile Include="..\Fischless.WindowsInput\MouseButton.cs" Link="Shared\Fischless.WindowsInput\MouseButton.cs" />
+    <Compile Include="..\Fischless.WindowsInput\IInputSimulator.cs" Link="Shared\Fischless.WindowsInput\IInputSimulator.cs" />
+    <Compile Include="..\Fischless.WindowsInput\IKeyboardSimulator.cs" Link="Shared\Fischless.WindowsInput\IKeyboardSimulator.cs" />
+    <Compile Include="..\Fischless.WindowsInput\IMouseSimulator.cs" Link="Shared\Fischless.WindowsInput\IMouseSimulator.cs" />
+    <Compile Include="..\Fischless.WindowsInput\IInputDeviceStateAdaptor.cs" Link="Shared\Fischless.WindowsInput\IInputDeviceStateAdaptor.cs" />
+  </ItemGroup>
+
+  <!-- BetterGI Core Engine (linked directly from ../BetterGenshinImpact) -->
+  <ItemGroup>
+    <Compile Include="..\BetterGenshinImpact\Core\Config\**\*.cs" Link="Shared\Core\Config\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\BetterGenshinImpact\Core\Input\*.cs" Link="Shared\Core\Input\%(Filename)%(Extension)" />
+    <Compile Include="..\BetterGenshinImpact\Core\Mask\IMaskWindow*.cs" Link="Shared\Core\Mask\%(Filename)%(Extension)" />
+    <Compile Include="..\BetterGenshinImpact\Core\Mask\NullMaskWindow*.cs" Link="Shared\Core\Mask\%(Filename)%(Extension)" />
+    <Compile Include="..\BetterGenshinImpact\Core\Mask\MaskWindowDrawing*.cs" Link="Shared\Core\Mask\%(Filename)%(Extension)" />
+    <Compile Include="..\BetterGenshinImpact\Core\BgiVision\**\*.cs" Link="Shared\Core\BgiVision\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\BetterGenshinImpact\Core\Recognition\**\*.cs" Link="Shared\Core\Recognition\%(RecursiveDir)%(Filename)%(Extension)"
+             Exclude="..\BetterGenshinImpact\Core\Recognition\ONNX\InferenceDeviceDiscovery.cs" />
+    <Compile Include="..\BetterGenshinImpact\Core\Simulator\**\*.cs" Link="Shared\Core\Simulator\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\BetterGenshinImpact\Core\Script\**\*.cs" Link="Shared\Core\Script\%(RecursiveDir)%(Filename)%(Extension)"
+             Exclude="..\BetterGenshinImpact\Core\Script\ScriptRepoUpdater*.cs;..\BetterGenshinImpact\Core\Script\Dependence\KeyMouseHook.cs;..\BetterGenshinImpact\Core\Script\Dependence\HtmlMask.cs;..\BetterGenshinImpact\Core\Script\WebView\**\*.cs" />
+    <Compile Include="..\BetterGenshinImpact\Core\Recorder\Model\**\*.cs" Link="Shared\Core\Recorder\Model\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\BetterGenshinImpact\Core\Plugins\**\*.cs" Link="Shared\Core\Plugins\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\BetterGenshinImpact\Core\Input\Backends\Gamepad\**\*.cs" Link="Shared\Core\Input\Backends\Gamepad\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\BetterGenshinImpact\Model\**\*.cs" Link="Shared\Model\%(RecursiveDir)%(Filename)%(Extension)"
+             Exclude="..\BetterGenshinImpact\Model\HotKeySettingModel.cs;..\BetterGenshinImpact\Model\OneDragonTaskItem.cs;..\BetterGenshinImpact\Model\SettingItem.cs;..\BetterGenshinImpact\Model\MouseHook.cs;..\BetterGenshinImpact\Model\KeyboardHook.cs" />
+    <Compile Include="..\BetterGenshinImpact\Genshin\**\*.cs" Link="Shared\Genshin\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\BetterGenshinImpact\Infrastructure\**\*.cs" Link="Shared\Infrastructure\%(RecursiveDir)%(Filename)%(Extension)"
+             Exclude="..\BetterGenshinImpact\Infrastructure\WebView\**\*.cs" />
+    <Compile Include="..\BetterGenshinImpact\Helpers\**\*.cs" Link="Shared\Helpers\%(RecursiveDir)%(Filename)%(Extension)"
+             Exclude="..\BetterGenshinImpact\Helpers\PrimaryScreen.cs;..\BetterGenshinImpact\Helpers\UIDispatcherHelper.cs;..\BetterGenshinImpact\Helpers\DpiHelper.cs;..\BetterGenshinImpact\Helpers\OsVersionHelper.cs;..\BetterGenshinImpact\Helpers\DeviceIdHelper.cs;..\BetterGenshinImpact\Helpers\BoundedRichTextBoxSink.cs;..\BetterGenshinImpact\Helpers\OverlayLogDocument.cs;..\BetterGenshinImpact\Helpers\CommandLineOptions.cs;..\BetterGenshinImpact\Helpers\AutoBossCascadingItems.cs;..\BetterGenshinImpact\Helpers\DomainCascadingItems.cs;..\BetterGenshinImpact\Helpers\ResourceHelper.cs;..\BetterGenshinImpact\Helpers\RuntimeHelper.cs;..\BetterGenshinImpact\Helpers\DpiAwareness\**\*.cs;..\BetterGenshinImpact\Helpers\Ui\**\*.cs;..\BetterGenshinImpact\Helpers\Win32\**\*.cs;..\BetterGenshinImpact\Helpers\Extensions\BitmapExtension.cs;..\BetterGenshinImpact\Helpers\Extensions\DependencyInjectionExtensions.cs;..\BetterGenshinImpact\Helpers\Extensions\MatExtension.cs" />
+    <Compile Include="..\BetterGenshinImpact\Service\**\*.cs" Link="Shared\Service\%(RecursiveDir)%(Filename)%(Extension)"
+             Exclude="..\BetterGenshinImpact\Service\ApplicationHostService.cs;..\BetterGenshinImpact\Service\BannerImageService.cs;..\BetterGenshinImpact\Service\CustomHtmlMaskService.cs;..\BetterGenshinImpact\Service\ImageSourceDecoder.cs;..\BetterGenshinImpact\Service\OverlayMetricsService.cs;..\BetterGenshinImpact\Service\PageService.cs;..\BetterGenshinImpact\Service\PictureInPictureService.cs;..\BetterGenshinImpact\Service\QuestVoiceService*.cs;..\BetterGenshinImpact\Service\RemoteImageService.cs;..\BetterGenshinImpact\Service\UpdateService.cs;..\BetterGenshinImpact\Service\WindowsNotificationSuppressionService.cs;..\BetterGenshinImpact\Service\RecognitionTemplateEditorService.cs;..\BetterGenshinImpact\Service\I18n\TExtension.cs;..\BetterGenshinImpact\Service\KeyMacro\**\*.cs;..\BetterGenshinImpact\Service\ChildSession\**\*.cs;..\BetterGenshinImpact\Service\Guide\**\*.cs;..\BetterGenshinImpact\Service\ExternalAccess\**\*.cs;..\BetterGenshinImpact\Service\Instance\**\*.cs;..\BetterGenshinImpact\Service\AccountRecords\**\*.cs;..\BetterGenshinImpact\Service\Notification\**\*.cs;..\BetterGenshinImpact\Service\Notifier\**\*.cs" />
+    <Compile Include="..\BetterGenshinImpact\GameTask\**\*.cs" Link="Shared\GameTask\%(RecursiveDir)%(Filename)%(Extension)"
+             Exclude="..\BetterGenshinImpact\GameTask\SystemControl.cs;..\BetterGenshinImpact\GameTask\GenshinHdrRegistryHelper.cs;..\BetterGenshinImpact\GameTask\WindowsAutoHdrRegistryHelper.cs;..\BetterGenshinImpact\GameTask\Runtime\Win32\**\*.cs;..\BetterGenshinImpact\GameTask\Runtime\WebPage\**\*.cs;..\BetterGenshinImpact\GameTask\QuestVoice\**\*.cs;..\BetterGenshinImpact\GameTask\GenshinAccountSwitch\**\*.cs;..\BetterGenshinImpact\GameTask\LogParse\**\*.cs;..\BetterGenshinImpact\GameTask\ResinPlan\**\*.cs;..\BetterGenshinImpact\GameTask\Music\**\*.cs;..\BetterGenshinImpact\GameTask\AutoMusicGame\**\*.cs;..\BetterGenshinImpact\GameTask\AutoDomain\TrainingGuide\Configuration\TrainingGuideDomainOptions.cs;..\BetterGenshinImpact\GameTask\AutoSkip\Audio\ProcessLoopbackAudioCapture.cs;..\BetterGenshinImpact\GameTask\AutoPathing\PathRecorder.cs;..\BetterGenshinImpact\GameTask\AutoCombo\AutoComboTreeWindowService.cs;..\BetterGenshinImpact\GameTask\SkillCd\SkillCdOverlayRenderer.cs;..\BetterGenshinImpact\GameTask\UseRedeemCode\RedeemCodeManager.cs;..\BetterGenshinImpact\GameTask\OneDragon\OneDragonTask.cs;..\BetterGenshinImpact\GameTask\KeyMacro\**\*.cs;..\BetterGenshinImpact\GameTask\Macro\**\*.cs" />
+  </ItemGroup>
+
+  <!-- Copy BetterGI Assets & Recognition configs -->
+  <ItemGroup>
+    <None Include="..\BetterGenshinImpact\GameTask\**\Recognition.json" Link="GameTask\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\BetterGenshinImpact\GameTask\**\Assets\**" Link="GameTask\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\BetterGenshinImpact\GameTask\I18n\*.json" Link="GameTask\I18n\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\BetterGenshinImpact\User\**" Link="User\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <AvaloniaResource Include="..\BetterGenshinImpact\Resources\Images\logo.png" Link="Assets\logo.png" />
+  </ItemGroup>
+
+</Project>

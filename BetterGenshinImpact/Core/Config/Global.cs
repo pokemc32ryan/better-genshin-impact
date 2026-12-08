@@ -27,6 +27,10 @@ public class Global
 
     public static string Absolute(string relativePath)
     {
+        if (Path.DirectorySeparatorChar != '\\')
+        {
+            relativePath = relativePath.Replace('\\', Path.DirectorySeparatorChar);
+        }
         return Path.Combine(StartUpPath, relativePath);
     }
 

@@ -3,15 +3,15 @@
     "RecoveryIcon": {
       "type": "TemplateMatch",
       "template": "Recovery.png",
-      "threshold": 0.8,
-      "roi": "rect(1810 * s, 778 * s, 23 * s, 23 * s)",
+      "threshold": 0.65,
+      "roi": "rect(1802 * s, 770 * s, 38 * s, 38 * s)",
       "draw": false
     },
     "ResurrectionIcon": {
       "type": "TemplateMatch",
       "template": "Resurrection.png",
-      "threshold": 0.8,
-      "roi": "rect(1810 * s, 778 * s, 18 * s, 19 * s)",
+      "threshold": 0.65,
+      "roi": "rect(1802 * s, 770 * s, 38 * s, 38 * s)",
       "draw": false
     }
   }

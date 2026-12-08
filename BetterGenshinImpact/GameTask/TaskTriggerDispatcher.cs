@@ -581,7 +581,14 @@ namespace BetterGenshinImpact.GameTask
                         {
                             // 触发器耗时只累计触发器执行本体，便于和截图耗时、总处理耗时拆开观察。
                             var triggerStart = Stopwatch.GetTimestamp();
-                            trigger.OnCapture(content);
+                            try
+                            {
+                                trigger.OnCapture(content);
+                            }
+                            catch (Exception triggerEx)
+                            {
+                                _logger.LogError(triggerEx, "实时触发器 {Name} 执行 OnCapture 失败", trigger.Name);
+                            }
                             tickMetrics.AddTriggerCost(triggerStart);
                             speedTimer.Record(trigger.Name);
                         }

@@ -60,3 +60,9 @@ __pycache__/
 
 # Claude
 .claude/*
+
+# macOS PlayCover port build outputs & local NuGet cache
+.DS_Store
+.nuget-feed/
+dist/
+MacNative/*.dylib

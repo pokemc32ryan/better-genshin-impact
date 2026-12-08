@@ -10,7 +10,7 @@
 <br/>
 
 <div align="center">
-  <a href="https://dotnet.microsoft.com/zh-cn/download/dotnet/latest/runtime"><img alt="Windows" src="https://img.shields.io/badge/platform-Windows-blue?logo=windowsxp&style=flat-square&color=1E9BFA" /></a>
+  <a href="https://dotnet.microsoft.com/zh-cn/download/dotnet/latest/runtime"><img alt="Windows" src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20(PlayCover)-blue?logo=apple&style=flat-square&color=1E9BFA" /></a>
   <a href="https://github.com/babalae/better-genshin-impact/releases"><img alt="下载数" src="https://img.shields.io/github/downloads/babalae/better-genshin-impact/total?logo=github&style=flat-square&color=1E9BFA"></a>
   <a href="https://github.com/babalae/better-genshin-impact/releases"><img alt="Release" src="https://img.shields.io/github/v/release/babalae/better-genshin-impact?logo=visualstudio&style=flat-square&color=1E9BFA"></a>
 </div>
@@ -98,6 +98,43 @@ BetterGI · 更好的原神， 一个基于计算机视觉技术，意图让原�
 **打开软件以后，在“启动”页选择好截图方式，点击启动按钮就可以享受 BetterGI 带来的便利了！**
 
 详细使用指南请看：[快速上手](https://www.bettergi.com/quickstart.html)
+
+## macOS (Apple Silicon + PlayCover) 适配版
+
+本仓库已新增原生 **macOS Apple Silicon (`osx-arm64`)** 适配（`BetterGenshinImpact.Mac` + `MacNative`），专为 **PlayCover 原神（配合键鼠插件，如 `UnideskInput`）** 打造，完整复用 BetterGI 核心识图、PP-OCRv6、自动拾取、自动剧情、自动吃药、独立任务与地图追踪引擎，并采用 `Avalonia 12` + `FluentAvaloniaUI` 提供与原版一致的 Fluent 原生窗口体验。
+
+### 技术实现
+- **原生截屏**：`MacNative/BgiMacNative.m` 通过 `ScreenCaptureKit (SCStream)` 高帧率捕获 PlayCover 原神窗口（支持 `com.miHoYo.GenshinImpact` / `com.miHoYo.Yuanshen`），自动处理 Retina 缩放与 28pt 标题栏裁切，输出 3 通道 BGR (`CV_8UC3`) 帧。
+- **键鼠输入与全局热键**：通过 `CGEvent` 实现完整 `VK` ↔ `CGKeyCode` 映射、修饰键 `kCGEventFlagsChanged`、相对视角位移（`kCGMouseEventDeltaX/Y`）及 `CGEventTap` 全局热键（默认 `F11` 停止任务）。
+- **推理与脚本**：原生加载 `OpenCvSharp4 (osx-arm64)`、`ONNX Runtime (Apple Silicon CPU)`、`PP-OCRv6` 与 `ClearScript V8 (osx-arm64)`。
+
+### 环境要求
+- Apple Silicon Mac（M1/M2/M3/M4）
+- [.NET 10 SDK (arm64)](https://dotnet.microsoft.com/download/dotnet/10.0)
+- Xcode Command Line Tools（`xcode-select --install`，用于编译 `libBgiMacNative.dylib`）
+- PlayCover + 原神（`16:9` 窗口或全屏）+ 键鼠插件（如 `UnideskInput.dylib`）
+
+### 编译与打包
+```bash
+# 1. 还原依赖（首次需要）
+dotnet restore BetterGenshinImpact.Mac/BetterGenshinImpact.Mac.csproj
+
+# 2. 编译原生 dylib、构建 Release 版并打包签名 dist/BetterGI.app
+./build-mac-app.sh
+
+# 3. 启动应用
+open dist/BetterGI.app
+```
+
+> **提示（避免每次重编重设权限）**：可在 macOS「钥匙串访问 → 证书助理 → 创建证书」中创建一张名称为 `BetterGI Local Dev` 的「自签名根证书 / 代码签名」证书。`build-mac-app.sh` 会自动使用该证书对 `dist/BetterGI.app` 签名，后续重新编译打包时录屏与辅助功能权限将永久保留。
+
+### 使用前配置
+1. **UnideskInput 键鼠插件设置（关键）**：打开 UnideskInput 的 `Keyboard & Mouse` 设置，将以下三项从 `GCKeyboard` / `GCMouse` 切换为 **`AppKit`**（否则插件会忽略软件发送的虚拟点击与按键）：
+   - `Keyboard source` → **`AppKit`**
+   - `Mouse source` → **`AppKit`**
+   - `Scroll source` → **`AppKit`**
+2. **macOS 系统权限**：在 BetterGI 首页点击「授权录屏」与「授权辅助功能」，在「系统设置 → 隐私与安全性」中勾选 `BetterGI` 后重启应用。
+3. **繁体中文客户端**：在「设置 → 游戏语言」选择 `繁體中文 (zh-Hant)`，并在「实时触发 → 自动拾取」中选择「黑名单模式（全部拾取）」。
 
 具体功能效果与使用方式见：[文档](https://www.bettergi.com/doc.html)
 

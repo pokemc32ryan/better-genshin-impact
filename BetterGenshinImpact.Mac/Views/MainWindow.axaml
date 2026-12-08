@@ -1,0 +1,432 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="using:FluentAvalonia.UI.Controls"
+        x:Class="BetterGenshinImpact.Mac.Views.MainWindow"
+        Title="BetterGI · 更好的原神 (macOS PlayCover)"
+        Width="1120"
+        Height="740"
+        MinWidth="920"
+        MinHeight="600"
+        WindowStartupLocation="CenterScreen"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaTitleBarHeightHint="38">
+
+  <Grid RowDefinitions="38,*">
+    <!-- TitleBar matching BetterGI FluentWindow -->
+    <Border Grid.Row="0" Padding="80,0,16,0" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <Image Source="avares://BetterGI.Mac/Assets/logo.png" Width="20" Height="20" />
+          <TextBlock Text="BetterGI · 更好的原神" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+          <Border CornerRadius="10" Padding="8,2" Background="#2563EB" VerticalAlignment="Center">
+            <TextBlock Text="macOS PlayCover" FontSize="11" FontWeight="SemiBold" Foreground="White" />
+          </Border>
+        </StackPanel>
+
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <Border x:Name="StatusBadge" CornerRadius="10" Padding="10,3" Background="#33666666">
+            <TextBlock x:Name="StatusBadgeText" Text="未连接原神" FontSize="12" VerticalAlignment="Center" />
+          </Border>
+          <Button x:Name="ToggleLogButton" Content="日志面板" FontSize="12" Padding="10,4" Click="OnToggleLogClick" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- Main Body: Fluent NavigationView + Collapsible Live Log Drawer -->
+    <Grid Grid.Row="1" ColumnDefinitions="*,Auto">
+      <ui:FANavigationView x:Name="RootNav"
+                         Grid.Column="0"
+                         IsBackButtonVisible="False"
+                         IsSettingsVisible="False"
+                         OpenPaneLength="175"
+                         PaneDisplayMode="Left"
+                         SelectionChanged="OnNavSelectionChanged">
+        <ui:FANavigationView.MenuItems>
+          <ui:FANavigationViewItem Content="启动" Tag="home" IsSelected="True">
+            <ui:FANavigationViewItem.IconSource>
+              <ui:FASymbolIconSource Symbol="Play" />
+            </ui:FANavigationViewItem.IconSource>
+          </ui:FANavigationViewItem>
+          <ui:FANavigationViewItem Content="实时触发" Tag="triggers">
+            <ui:FANavigationViewItem.IconSource>
+              <ui:FASymbolIconSource Symbol="Clock" />
+            </ui:FANavigationViewItem.IconSource>
+          </ui:FANavigationViewItem>
+          <ui:FANavigationViewItem Content="独立任务" Tag="solotasks">
+            <ui:FANavigationViewItem.IconSource>
+              <ui:FASymbolIconSource Symbol="List" />
+            </ui:FANavigationViewItem.IconSource>
+          </ui:FANavigationViewItem>
+          <ui:FANavigationViewItem Content="一条龙" Tag="onedragon">
+            <ui:FANavigationViewItem.IconSource>
+              <ui:FASymbolIconSource Symbol="AllApps" />
+            </ui:FANavigationViewItem.IconSource>
+          </ui:FANavigationViewItem>
+          <ui:FANavigationViewItem Content="全自动" Tag="automation">
+            <ui:FANavigationViewItem.IconSource>
+              <ui:FASymbolIconSource Symbol="Map" />
+            </ui:FANavigationViewItem.IconSource>
+          </ui:FANavigationViewItem>
+          <ui:FANavigationViewItem Content="快捷键" Tag="hotkeys">
+            <ui:FANavigationViewItem.IconSource>
+              <ui:FASymbolIconSource Symbol="Keyboard" />
+            </ui:FANavigationViewItem.IconSource>
+          </ui:FANavigationViewItem>
+        </ui:FANavigationView.MenuItems>
+
+        <ui:FANavigationView.FooterMenuItems>
+          <ui:FANavigationViewItem Content="设置" Tag="settings">
+            <ui:FANavigationViewItem.IconSource>
+              <ui:FASymbolIconSource Symbol="Settings" />
+            </ui:FANavigationViewItem.IconSource>
+          </ui:FANavigationViewItem>
+        </ui:FANavigationView.FooterMenuItems>
+
+        <!-- Page Content Area -->
+        <ScrollViewer Padding="24,20">
+          <Grid>
+            <!-- ==================== PAGE 1: 启动 (Home) ==================== -->
+            <StackPanel x:Name="PageHome" Spacing="16" IsVisible="True">
+              <!-- Hero Card -->
+              <Border CornerRadius="8" Padding="20"
+                      Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                      BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                      BorderThickness="1">
+                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+                  <StackPanel Grid.Row="0" Grid.Column="0" Spacing="6">
+                    <TextBlock Text="启动 BetterGI · PlayCover 键鼠适配版" FontSize="20" FontWeight="SemiBold" />
+                    <TextBlock x:Name="DetectedGameText"
+                               Text="正在检测本机 PlayCover 原神窗口..."
+                               FontSize="13"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                  </StackPanel>
+                  <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <Button x:Name="StartStopButton"
+                            Content="启动截屏"
+                            Classes="accent"
+                            MinWidth="120"
+                            Height="38"
+                            FontSize="14"
+                            FontWeight="SemiBold"
+                            Click="OnStartStopClick" />
+                    <Button Content="刷新窗口" Height="38" Click="OnRefreshWindowClick" />
+                  </StackPanel>
+
+                  <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="10" Margin="0,14,0,0">
+                    <ComboBox x:Name="WindowPickerCombo" Width="360" PlaceholderText="自动检测 PlayCover 原神（或手动选择窗口）" />
+                    <Button Content="启动 PlayCover 原神" Click="OnLaunchPlayCoverClick" />
+                    <Button Content="测试截屏预览" Click="OnPreviewCaptureClick" />
+                  </StackPanel>
+                </Grid>
+              </Border>
+
+              <!-- macOS Permissions Card -->
+              <Border CornerRadius="8" Padding="18"
+                      Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                      BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                      BorderThickness="1">
+                <StackPanel Spacing="12">
+                  <TextBlock Text="macOS 系统权限状态" FontSize="15" FontWeight="SemiBold" />
+                  <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" RowSpacing="10">
+                    <StackPanel Grid.Row="0" Grid.Column="0">
+                      <TextBlock x:Name="ScreenPermText" Text="录屏与系统录音权限：检测中..." FontSize="13" FontWeight="Medium" />
+                      <TextBlock Text="用于 ScreenCaptureKit 高帧率捕获 PlayCover 原神画面（自动裁切标题栏）"
+                                 FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+                    <Button Grid.Row="0" Grid.Column="1" Content="授权录屏" Click="OnRequestScreenPermClick" />
+
+                    <StackPanel Grid.Row="1" Grid.Column="0">
+                      <TextBlock x:Name="AccessPermText" Text="辅助功能权限：检测中..." FontSize="13" FontWeight="Medium" />
+                      <TextBlock Text="用于 CGEvent 向 PlayCover 键鼠插件发送按键、点击、视角移动及全局热键"
+                                 FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+                    <Button Grid.Row="1" Grid.Column="1" Content="授权辅助功能" Click="OnRequestAccessPermClick" />
+                  </Grid>
+                </StackPanel>
+              </Border>
+
+              <!-- Live Capture Preview Card -->
+              <Border x:Name="PreviewCard" CornerRadius="8" Padding="16" IsVisible="False"
+                      Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                      BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                      BorderThickness="1">
+                <StackPanel Spacing="10">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock x:Name="PreviewTitleText" Text="截屏预览" FontSize="14" FontWeight="SemiBold" />
+                    <Button Grid.Column="1" Content="关闭预览" FontSize="12" Click="OnClosePreviewClick" />
+                  </Grid>
+                  <Image x:Name="CapturePreviewImage" MaxHeight="300" Stretch="Uniform" />
+                </StackPanel>
+              </Border>
+            </StackPanel>
+
+            <!-- ==================== PAGE 2: 实时触发 (Triggers) ==================== -->
+            <StackPanel x:Name="PageTriggers" Spacing="12" IsVisible="False">
+              <TextBlock Text="实时触发器" FontSize="20" FontWeight="SemiBold" />
+              <TextBlock Text="附着 PlayCover 原神后自动在后台实时识别画面并执行，无需手动触发。"
+                         FontSize="13" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,0,0,8" />
+
+              <Border CornerRadius="8" Padding="16" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                <StackPanel Spacing="10">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel>
+                      <TextBlock Text="自动拾取 (AutoPick)" FontSize="14" FontWeight="SemiBold" />
+                      <TextBlock Text="靠近掉落物、采集物或交互点时自动按 F 拾取" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+                    <ToggleSwitch x:Name="ToggleAutoPick" Grid.Column="1" IsCheckedChanged="OnTriggerToggleChanged" />
+                  </Grid>
+                  <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <TextBlock Text="拾取模式：" FontSize="12.5" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <ComboBox x:Name="PickModeCombo" Width="280" SelectedIndex="0" SelectionChanged="OnPickModeChanged">
+                      <ComboBoxItem Content="黑名单模式（全部拾取，推荐繁中/多语言）" />
+                      <ComboBoxItem Content="白名单模式（仅拾取内置简体白名单）" />
+                    </ComboBox>
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+
+              <Border CornerRadius="8" Padding="16" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                <StackPanel Spacing="10">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel>
+                      <TextBlock Text="自动剧情 (AutoSkip)" FontSize="14" FontWeight="SemiBold" />
+                      <TextBlock Text="自动快进对话、选择对话选项、跳过剧情演出" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+                    <ToggleSwitch x:Name="ToggleAutoSkip" Grid.Column="1" IsCheckedChanged="OnTriggerToggleChanged" />
+                  </Grid>
+                  <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <TextBlock Text="选项策略：" FontSize="12.5" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <ComboBox x:Name="ChatOptionCombo" Width="260" SelectedIndex="0" SelectionChanged="OnChatOptionChanged">
+                      <ComboBoxItem Content="优先选择第一个选项" />
+                      <ComboBoxItem Content="优先选择最后一个选项" />
+                      <ComboBoxItem Content="随机选择选项" />
+                      <ComboBoxItem Content="不选择选项" />
+                    </ComboBox>
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+
+              <Border CornerRadius="8" Padding="16" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel>
+                    <TextBlock Text="快速传送 (QuickTeleport)" FontSize="14" FontWeight="SemiBold" />
+                    <TextBlock Text="大地图点击传送锚点或秘境后自动点击右下角「传送」" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                  </StackPanel>
+                  <ToggleSwitch x:Name="ToggleQuickTeleport" Grid.Column="1" IsCheckedChanged="OnTriggerToggleChanged" />
+                </Grid>
+              </Border>
+
+              <Border CornerRadius="8" Padding="16" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel>
+                    <TextBlock Text="自动钓鱼 (AutoFishing)" FontSize="14" FontWeight="SemiBold" />
+                    <TextBlock Text="进入钓鱼界面后自动抛竿、识别鱼种并控制张力条拉竿" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                  </StackPanel>
+                  <ToggleSwitch x:Name="ToggleAutoFishing" Grid.Column="1" IsCheckedChanged="OnTriggerToggleChanged" />
+                </Grid>
+              </Border>
+
+              <Border CornerRadius="8" Padding="16" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel>
+                    <TextBlock Text="自动吃药 (AutoEat)" FontSize="14" FontWeight="SemiBold" />
+                    <TextBlock Text="检测到当前角色红血时自动触发便捷营养袋回复" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                  </StackPanel>
+                  <ToggleSwitch x:Name="ToggleAutoEat" Grid.Column="1" IsCheckedChanged="OnTriggerToggleChanged" />
+                </Grid>
+              </Border>
+            </StackPanel>
+
+            <!-- ==================== PAGE 3: 独立任务 (Solo Tasks) ==================== -->
+            <StackPanel x:Name="PageSoloTasks" Spacing="12" IsVisible="False">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel>
+                  <TextBlock Text="独立任务" FontSize="20" FontWeight="SemiBold" />
+                  <TextBlock Text="基于 BetterGI 原生核心任务引擎执行，按 F11 或点击停止按钮可随时中断。"
+                             FontSize="13" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+                <Button Grid.Column="1" Content="停止当前任务 (F11)" Click="OnStopTaskClick" VerticalAlignment="Center" />
+              </Grid>
+
+              <WrapPanel Orientation="Horizontal" ItemWidth="250">
+                <Border Margin="0,8,12,4" CornerRadius="8" Padding="16" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                  <StackPanel Spacing="8">
+                    <TextBlock Text="自动秘境 (AutoDomain)" FontSize="14" FontWeight="SemiBold" />
+                    <TextBlock Text="自动进入秘境、战斗、领取奖励并循环刷取" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <Button Content="启动任务" Tag="AutoDomain" Click="OnRunSoloTaskClick" Classes="accent" />
+                  </StackPanel>
+                </Border>
+
+                <Border Margin="0,8,12,4" CornerRadius="8" Padding="16" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                  <StackPanel Spacing="8">
+                    <TextBlock Text="自动战斗 (AutoFight)" FontSize="14" FontWeight="SemiBold" />
+                    <TextBlock Text="按队伍策略自动切换角色释放技能与普攻" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <Button Content="启动任务" Tag="AutoFight" Click="OnRunSoloTaskClick" Classes="accent" />
+                  </StackPanel>
+                </Border>
+
+                <Border Margin="0,8,12,4" CornerRadius="8" Padding="16" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                  <StackPanel Spacing="8">
+                    <TextBlock Text="自动伐木 (AutoWood)" FontSize="14" FontWeight="SemiBold" />
+                    <TextBlock Text="自动使用王树瑞佑循环采集木材" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <Button Content="启动任务" Tag="AutoWood" Click="OnRunSoloTaskClick" Classes="accent" />
+                  </StackPanel>
+                </Border>
+
+                <Border Margin="0,8,12,4" CornerRadius="8" Padding="16" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                  <StackPanel Spacing="8">
+                    <TextBlock Text="自动地脈花 (AutoLeyLine)" FontSize="14" FontWeight="SemiBold" />
+                    <TextBlock Text="自动追踪地脉衍出、战斗并领取经验/摩拉" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <Button Content="启动任务" Tag="AutoLeyLine" Click="OnRunSoloTaskClick" Classes="accent" />
+                  </StackPanel>
+                </Border>
+
+                <Border Margin="0,8,12,4" CornerRadius="8" Padding="16" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                  <StackPanel Spacing="8">
+                    <TextBlock Text="自动讨伐首领 (AutoBoss)" FontSize="14" FontWeight="SemiBold" />
+                    <TextBlock Text="自动传送并反复讨伐世界首领领取材料" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <Button Content="启动任务" Tag="AutoBoss" Click="OnRunSoloTaskClick" Classes="accent" />
+                  </StackPanel>
+                </Border>
+
+                <Border Margin="0,8,12,4" CornerRadius="8" Padding="16" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                  <StackPanel Spacing="8">
+                    <TextBlock Text="尘歌壶一键收取" FontSize="14" FontWeight="SemiBold" />
+                    <TextBlock Text="自动进入尘歌壶领取洞天宝钱与好感经验" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <Button Content="启动任务" Tag="SereniteaPot" Click="OnRunSoloTaskClick" Classes="accent" />
+                  </StackPanel>
+                </Border>
+              </WrapPanel>
+            </StackPanel>
+
+            <!-- ==================== PAGE 4: 一条龙 (OneDragon) ==================== -->
+            <StackPanel x:Name="PageOneDragon" Spacing="14" IsVisible="False">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel>
+                  <TextBlock Text="一条龙" FontSize="20" FontWeight="SemiBold" />
+                  <TextBlock Text="按顺序自动完成每日委托奖励、合成树脂、刷秘境、收菜等日常流程。"
+                             FontSize="13" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+                <Button Grid.Column="1" Content="运行一条龙" Classes="accent" Height="36" Click="OnRunOneDragonClick" />
+              </Grid>
+
+              <Border CornerRadius="8" Padding="16" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                <StackPanel Spacing="10">
+                  <CheckBox x:Name="OdCraftResin" Content="1. 合成浓缩树脂" IsChecked="True" />
+                  <CheckBox x:Name="OdAutoDomain" Content="2. 自动刷取今日秘境" IsChecked="True" />
+                  <CheckBox x:Name="OdClaimMail" Content="3. 领取每日委托奖励与派遣" IsChecked="True" />
+                  <CheckBox x:Name="OdSereniteaPot" Content="4. 尘歌壶领取宝钱与好感" IsChecked="True" />
+                  <CheckBox x:Name="OdBattlePass" Content="5. 领取纪行奖励" IsChecked="True" />
+                </StackPanel>
+              </Border>
+            </StackPanel>
+
+            <!-- ==================== PAGE 5: 全自动 (Automation) ==================== -->
+            <StackPanel x:Name="PageAutomation" Spacing="14" IsVisible="False">
+              <TextBlock Text="全自动 · 地图追踪与 JS 脚本" FontSize="20" FontWeight="SemiBold" />
+              <TextBlock Text="支持 BetterGI 地图追踪 (.json) 路线与 ClearScript V8 JS 脚本（已原生适配 Apple Silicon）。"
+                         FontSize="13" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+
+              <Border CornerRadius="8" Padding="16" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                <StackPanel Spacing="10">
+                  <TextBlock Text="地图追踪路线目录 (User/AutoPathing)" FontSize="14" FontWeight="SemiBold" />
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Content="刷新路线列表" Click="OnRefreshPathingClick" />
+                    <Button Content="执行选中路线" Classes="accent" Click="OnRunSelectedPathingClick" />
+                    <Button Content="停止执行 (F11)" Click="OnStopTaskClick" />
+                  </StackPanel>
+                  <ListBox x:Name="PathingFilesList" Height="220" />
+                </StackPanel>
+              </Border>
+            </StackPanel>
+
+            <!-- ==================== PAGE 6: 快捷键 (Hotkeys) ==================== -->
+            <StackPanel x:Name="PageHotkeys" Spacing="14" IsVisible="False">
+              <TextBlock Text="macOS 全局快捷键" FontSize="20" FontWeight="SemiBold" />
+              <TextBlock Text="通过 macOS CGEventTap 监听全局按键，在 PlayCover 原神前台运行时可直接控制 BetterGI。"
+                         FontSize="13" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+
+              <Border CornerRadius="8" Padding="16" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                <StackPanel Spacing="10">
+                  <TextBlock Text="• F11 — 立即停止当前运行中的独立任务 / 地图追踪 / 一条龙" FontSize="13" />
+                  <TextBlock Text="• 启动截屏后自动开启全局监听（需授予「辅助功能」权限）" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+              </Border>
+            </StackPanel>
+
+            <!-- ==================== PAGE 7: 设置 (Settings) ==================== -->
+            <StackPanel x:Name="PageSettings" Spacing="14" IsVisible="False">
+              <TextBlock Text="设置" FontSize="20" FontWeight="SemiBold" />
+
+              <Border CornerRadius="8" Padding="16" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                <StackPanel Spacing="12">
+                  <TextBlock Text="PlayCover 原神客户端路径" FontSize="14" FontWeight="SemiBold" />
+                  <TextBox x:Name="PlayCoverPathBox" Watermark="~/Library/Containers/io.playcover.PlayCover/Applications/com.miHoYo.GenshinImpact.app" />
+                  <StackPanel Orientation="Horizontal" Spacing="10">
+                    <Button Content="自动填入检测到的 PlayCover 原神" Click="OnAutoFillPlayCoverPathClick" />
+                    <Button Content="保存配置" Classes="accent" Click="OnSaveSettingsClick" />
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+
+              <Border CornerRadius="8" Padding="16" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                <StackPanel Spacing="10">
+                  <TextBlock Text="游戏语言（影响 OCR 与游戏文本匹配）" FontSize="14" FontWeight="SemiBold" />
+                  <ComboBox x:Name="GameLangCombo" Width="240" SelectedIndex="1" SelectionChanged="OnGameLangChanged">
+                    <ComboBoxItem Content="简体中文 (zh-Hans)" />
+                    <ComboBoxItem Content="繁體中文 (zh-Hant)" />
+                    <ComboBoxItem Content="English (en)" />
+                  </ComboBox>
+                </StackPanel>
+              </Border>
+
+              <Border CornerRadius="8" Padding="16" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                <StackPanel Spacing="10">
+                  <TextBlock Text="外观主题" FontSize="14" FontWeight="SemiBold" />
+                  <ComboBox x:Name="ThemeCombo" Width="220" SelectedIndex="0" SelectionChanged="OnThemeChanged">
+                    <ComboBoxItem Content="跟随 macOS 系统" />
+                    <ComboBoxItem Content="深色模式 (Dark)" />
+                    <ComboBoxItem Content="浅色模式 (Light)" />
+                  </ComboBox>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </Grid>
+        </ScrollViewer>
+      </ui:FANavigationView>
+
+      <!-- Right Collapsible Live Log Panel (BetterGI style) -->
+      <Border x:Name="LogDrawer"
+              Grid.Column="1"
+              Width="330"
+              BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+              BorderThickness="1,0,0,0"
+              Background="{DynamicResource SolidBackgroundFillColorSecondaryBrush}">
+        <Grid RowDefinitions="Auto,*">
+          <Border Grid.Row="0" Padding="12,8" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="0,0,0,1">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Text="实时日志" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                <Button Content="复制" FontSize="11" Padding="8,2" Click="OnCopyLogClick" />
+                <Button Content="清空" FontSize="11" Padding="8,2" Click="OnClearLogClick" />
+              </StackPanel>
+            </Grid>
+          </Border>
+          <ScrollViewer x:Name="LogScrollViewer" Grid.Row="1" Padding="8">
+            <ItemsControl x:Name="LogItemsControl">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,2">
+                    <SelectableTextBlock Text="{Binding Timestamp}" FontSize="11" FontFamily="Menlo,monospace" Foreground="Gray" />
+                    <SelectableTextBlock Text="{Binding Level}" FontSize="11" FontFamily="Menlo,monospace" FontWeight="Bold" Foreground="{Binding LevelBrush}" />
+                    <SelectableTextBlock Text="{Binding Message}" FontSize="11.5" TextWrapping="Wrap" MaxWidth="230" />
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </Grid>
+      </Border>
+    </Grid>
+  </Grid>
+</Window>

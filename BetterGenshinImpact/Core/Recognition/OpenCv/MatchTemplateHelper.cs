@@ -218,7 +218,7 @@ public class MatchTemplateHelper
             // 将通过阈值的位置标记为候选点；后续 NMS 只修改该掩码，不修改原始匹配分数。
             using var candidateMask = new Mat();
             Cv2.Compare(result, new Scalar(scoreThreshold), candidateMask,
-                isLowerBetter ? CmpType.LE : CmpType.GE);
+                isLowerBetter ? CmpTypes.LE : CmpTypes.GE);
 
             // 搜索区域与模板完全相同时，响应矩阵只有一个元素。
             // 部分 OpenCV 版本对 1x1 掩码执行带 mask 的 MinMaxLoc 会发生原生异常，因此直接读取唯一分数。
@@ -286,7 +286,7 @@ public class MatchTemplateHelper
         using var selfSubtract = new Mat();
         Cv2.Subtract(result, result, selfSubtract);
         using var finiteMask = new Mat();
-        Cv2.Compare(selfSubtract, new Scalar(0), finiteMask, CmpType.EQ);
+        Cv2.Compare(selfSubtract, new Scalar(0), finiteMask, CmpTypes.EQ);
         using var nonFiniteMask = new Mat();
         Cv2.BitwiseNot(finiteMask, nonFiniteMask);
 

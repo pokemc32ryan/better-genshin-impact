@@ -184,6 +184,13 @@ public partial class SynopsisDisplayer
         var sw = Stopwatch.StartNew();
 
         var filePath = AssetsFilePathDict[SynopsisStyle];
+        if (!File.Exists(filePath))
+        {
+            _synopsis = [];
+            _hashToID = new Dictionary<string, int>();
+            _logger.LogWarning("未找到剧情简介数据文件 {Path}，已跳过剧情简介加载。", filePath);
+            return;
+        }
         string json = File.ReadAllText(filePath);
 
         var options = new JsonSerializerOptions

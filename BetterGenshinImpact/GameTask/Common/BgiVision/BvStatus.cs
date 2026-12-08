@@ -359,12 +359,14 @@ public static partial class Bv
     public static bool CurrentAvatarIsLowHp(ImageRegion captureRa)
     {
         var assetScale = captureRa.GetAssetScale();
+        var cy = (int)(1010 * assetScale);
+        var cx = (int)(808 * assetScale);
 
-        // 获取 (808, 1010) 位置的像素颜色
-        var pixelColor = captureRa.SrcMat.At<Vec3b>((int)(1010 * assetScale), (int)(808 * assetScale));
-
-        // 判断颜色是否是 (255, 90, 90)
-        return pixelColor is { Item2: 255, Item1: 90, Item0: 90 };
+        // macOS Display P3 与 Retina 缩放会引入轻微色差，改用红血容差范围替代精确等值判断
+        var pixelColor = captureRa.SrcMat.At<Vec3b>(cy, cx);
+        return pixelColor.Item2 >= 225
+               && pixelColor.Item1 is >= 65 and <= 125
+               && pixelColor.Item0 is >= 65 and <= 125;
     }
 
     /// <summary>

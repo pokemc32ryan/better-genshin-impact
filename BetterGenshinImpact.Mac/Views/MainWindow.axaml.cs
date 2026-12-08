@@ -1,0 +1,432 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input.Platform;
+using Avalonia.Interactivity;
+using Avalonia.Media;
+using Avalonia.Styling;
+using Avalonia.Threading;
+using BetterGenshinImpact.GameTask.AutoBoss;
+using BetterGenshinImpact.GameTask.AutoDomain;
+using BetterGenshinImpact.GameTask.AutoFight;
+using BetterGenshinImpact.GameTask.AutoLeyLineOutcrop;
+using BetterGenshinImpact.GameTask.AutoPathing;
+using BetterGenshinImpact.GameTask.AutoWood;
+using BetterGenshinImpact.GameTask.QuickSereniteaPot;
+using BetterGenshinImpact.Mac.Platform;
+using BetterGenshinImpact.Mac.Services;
+using FluentAvalonia.UI.Controls;
+using Microsoft.Extensions.Logging;
+
+namespace BetterGenshinImpact.Mac.Views;
+
+public partial class MainWindow : Window
+{
+    private readonly MacEngineService _engine;
+    private readonly ILogger<MainWindow> _logger;
+    private readonly List<BgiMacWindowInfo> _windowList = [];
+    private bool _syncingToggles;
+
+    public MainWindow()
+    {
+        InitializeComponent();
+
+        _engine = App.GetService<MacEngineService>()!;
+        _logger = App.GetLogger<MainWindow>();
+
+        LogItemsControl.ItemsSource = UiLogSink.Instance.Entries;
+        UiLogSink.Instance.LogAppended += () =>
+        {
+            Dispatcher.UIThread.Post(() => LogScrollViewer.ScrollToEnd());
+        };
+
+        _engine.StateChanged += () => Dispatcher.UIThread.Post(RefreshUiState);
+
+        Loaded += (_, _) =>
+        {
+            LoadConfigToUi();
+            RefreshWindowList();
+            RefreshPathingFiles();
+            RefreshUiState();
+        };
+
+        Closed += (_, _) =>
+        {
+            _engine.Dispose();
+        };
+    }
+
+    private void LoadConfigToUi()
+    {
+        _syncingToggles = true;
+        try
+        {
+            var cfg = _engine.Config;
+            ToggleAutoPick.IsChecked = cfg.AutoPickConfig.Enabled;
+            PickModeCombo.SelectedIndex = cfg.AutoPickConfig.Mode == BetterGenshinImpact.GameTask.AutoPick.AutoPickMode.Whitelist ? 1 : 0;
+            GameLangCombo.SelectedIndex = cfg.OtherConfig.GameCultureInfoName switch
+            {
+                "zh-Hant" => 1,
+                "en" => 2,
+                _ => 0,
+            };
+            ToggleAutoSkip.IsChecked = cfg.AutoSkipConfig.Enabled;
+            ChatOptionCombo.SelectedIndex = cfg.AutoSkipConfig.ClickChatOption switch
+            {
+                "优先选择最后一个选项" => 1,
+                "随机选择选项" => 2,
+                "不选择选项" => 3,
+                _ => 0,
+            };
+            ToggleQuickTeleport.IsChecked = cfg.QuickTeleportConfig.Enabled;
+            ToggleAutoFishing.IsChecked = cfg.AutoFishingConfig.Enabled;
+            ToggleAutoEat.IsChecked = cfg.AutoEatConfig.Enabled;
+
+            if (!string.IsNullOrWhiteSpace(cfg.GenshinStartConfig.InstallPath))
+            {
+                PlayCoverPathBox.Text = cfg.GenshinStartConfig.InstallPath;
+            }
+            else
+            {
+                var detected = _engine.DetectInstalledPlayCoverApps();
+                if (detected.Count > 0)
+                {
+                    PlayCoverPathBox.Text = detected[0];
+                }
+            }
+        }
+        finally
+        {
+            _syncingToggles = false;
+        }
+    }
+
+    private void RefreshUiState()
+    {
+        bool attached = _engine.IsAttached;
+        StartStopButton.Content = attached ? "停止截屏" : "启动截屏";
+
+        if (attached && _engine.CurrentRuntime is { } rt)
+        {
+            StatusBadgeText.Text = $"已连接 ({rt.Window.Viewport.Width}x{rt.Window.Viewport.Height})";
+            StatusBadge.Background = new SolidColorBrush(Color.Parse("#2E7D32"));
+        }
+        else
+        {
+            StatusBadgeText.Text = "未连接原神";
+            StatusBadge.Background = new SolidColorBrush(Color.Parse("#44666666"));
+        }
+
+        ScreenPermText.Text = _engine.HasScreenCapturePermission
+            ? "录屏与系统录音权限：已授权 ✓"
+            : "录屏与系统录音权限：未授权（请点击右侧按钮）";
+
+        AccessPermText.Text = _engine.HasAccessibilityPermission
+            ? "辅助功能权限：已授权 ✓"
+            : "辅助功能权限：未授权（请点击右侧按钮）";
+
+        if (_engine.TryDetectPlayCoverGenshin(out var info))
+        {
+            DetectedGameText.Text = $"已检测到 PlayCover 原神：{info.OwnerName} ({info.BundleId}) — 窗口 {info.Width:F0}x{info.Height:F0} ({info.BackingScale:F0}x Retina)";
+        }
+        else
+        {
+            var apps = _engine.DetectInstalledPlayCoverApps();
+            DetectedGameText.Text = apps.Count > 0
+                ? $"未检测到运行中的原神窗口，已找到本机 PlayCover 应用 ({apps.Count} 个)，可点击「启动 PlayCover 原神」。"
+                : "未检测到运行中的 PlayCover 原神窗口，请先启动原神。";
+        }
+    }
+
+    private void RefreshWindowList()
+    {
+        _windowList.Clear();
+        _windowList.AddRange(_engine.ListAvailableWindows());
+
+        var items = new List<string> { "自动检测 PlayCover 原神" };
+        foreach (var w in _windowList)
+        {
+            var title = string.IsNullOrWhiteSpace(w.WindowTitle) ? w.OwnerName : $"{w.OwnerName} - {w.WindowTitle}";
+            items.Add($"[{w.WindowId}] {title} ({w.Width:F0}x{w.Height:F0})");
+        }
+        WindowPickerCombo.ItemsSource = items;
+        WindowPickerCombo.SelectedIndex = 0;
+    }
+
+    private void RefreshPathingFiles()
+    {
+        var dir = Path.Combine(AppContext.BaseDirectory, "User", "AutoPathing");
+        if (!Directory.Exists(dir))
+        {
+            PathingFilesList.ItemsSource = Array.Empty<string>();
+            return;
+        }
+        var files = Directory.GetFiles(dir, "*.json", SearchOption.AllDirectories)
+            .Select(f => Path.GetRelativePath(dir, f))
+            .OrderBy(f => f)
+            .ToList();
+        PathingFilesList.ItemsSource = files;
+    }
+
+    private void OnNavSelectionChanged(object? sender, FANavigationViewSelectionChangedEventArgs e)
+    {
+        if (PageHome is null || e.SelectedItem is not FANavigationViewItem item) return;
+        var tag = item.Tag?.ToString();
+
+        PageHome.IsVisible = tag == "home";
+        PageTriggers.IsVisible = tag == "triggers";
+        PageSoloTasks.IsVisible = tag == "solotasks";
+        PageOneDragon.IsVisible = tag == "onedragon";
+        PageAutomation.IsVisible = tag == "automation";
+        PageHotkeys.IsVisible = tag == "hotkeys";
+        PageSettings.IsVisible = tag == "settings";
+    }
+
+    private async void OnStartStopClick(object? sender, RoutedEventArgs e)
+    {
+        if (_engine.IsAttached)
+        {
+            _engine.StopAndDetach();
+            return;
+        }
+
+        nint? specificId = null;
+        if (WindowPickerCombo.SelectedIndex > 0 && WindowPickerCombo.SelectedIndex - 1 < _windowList.Count)
+        {
+            specificId = (nint)_windowList[WindowPickerCombo.SelectedIndex - 1].WindowId;
+        }
+
+        StartStopButton.IsEnabled = false;
+        try
+        {
+            await _engine.StartOrAttachAsync(specificId);
+        }
+        finally
+        {
+            StartStopButton.IsEnabled = true;
+            RefreshUiState();
+        }
+    }
+
+    private void OnRefreshWindowClick(object? sender, RoutedEventArgs e)
+    {
+        RefreshWindowList();
+        RefreshUiState();
+    }
+
+    private async void OnLaunchPlayCoverClick(object? sender, RoutedEventArgs e)
+    {
+        var path = PlayCoverPathBox.Text;
+        var resolved = MacRuntimeProvider.ResolvePlayCoverAppPath(path);
+        if (string.IsNullOrEmpty(resolved))
+        {
+            _logger.LogWarning("未找到 PlayCover 原神 .app，请先在「设置」中配置路径。");
+            return;
+        }
+        _logger.LogInformation("正在启动 PlayCover 原神：{Path}", resolved);
+        await GameTask.SystemControl.StartFromLocalAsync(resolved);
+        RefreshWindowList();
+        RefreshUiState();
+    }
+
+    private void OnPreviewCaptureClick(object? sender, RoutedEventArgs e)
+    {
+        if (!_engine.IsAttached)
+        {
+            _logger.LogWarning("请先点击「启动截屏」连接到 PlayCover 原神。");
+            return;
+        }
+
+        var bmp = _engine.CapturePreviewBitmap();
+        if (bmp != null)
+        {
+            CapturePreviewImage.Source = bmp;
+            PreviewTitleText.Text = $"截屏预览 ({bmp.PixelSize.Width}x{bmp.PixelSize.Height})";
+            PreviewCard.IsVisible = true;
+            _logger.LogInformation("截屏测试成功：{W}x{H}", bmp.PixelSize.Width, bmp.PixelSize.Height);
+        }
+        else
+        {
+            _logger.LogWarning("未获取到有效画面帧，请确认录屏权限已开启且原神窗口未最小化。");
+        }
+    }
+
+    private void OnClosePreviewClick(object? sender, RoutedEventArgs e)
+    {
+        PreviewCard.IsVisible = false;
+        CapturePreviewImage.Source = null;
+    }
+
+    private void OnRequestScreenPermClick(object? sender, RoutedEventArgs e) => _engine.RequestScreenCapturePermission();
+
+    private void OnRequestAccessPermClick(object? sender, RoutedEventArgs e) => _engine.RequestAccessibilityPermission();
+
+    private void OnTriggerToggleChanged(object? sender, RoutedEventArgs e)
+    {
+        if (_syncingToggles) return;
+        var cfg = _engine.Config;
+        cfg.AutoPickConfig.Enabled = ToggleAutoPick.IsChecked == true;
+        cfg.AutoSkipConfig.Enabled = ToggleAutoSkip.IsChecked == true;
+        cfg.QuickTeleportConfig.Enabled = ToggleQuickTeleport.IsChecked == true;
+        cfg.AutoFishingConfig.Enabled = ToggleAutoFishing.IsChecked == true;
+        cfg.AutoEatConfig.Enabled = ToggleAutoEat.IsChecked == true;
+        _engine.SaveConfig();
+        _logger.LogInformation("已更新实时触发器配置。");
+    }
+
+    private void OnPickModeChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (_syncingToggles || PickModeCombo is null || _engine is null) return;
+        var mode = PickModeCombo.SelectedIndex == 1
+            ? BetterGenshinImpact.GameTask.AutoPick.AutoPickMode.Whitelist
+            : BetterGenshinImpact.GameTask.AutoPick.AutoPickMode.Blacklist;
+        _engine.Config.AutoPickConfig.Mode = mode;
+        _engine.SaveConfig();
+        _logger.LogInformation("自动拾取模式已切换为：{Mode}", mode);
+    }
+
+    private void OnChatOptionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (_syncingToggles || ChatOptionCombo is null || _engine is null) return;
+        var opt = ChatOptionCombo.SelectedIndex switch
+        {
+            1 => "优先选择最后一个选项",
+            2 => "随机选择选项",
+            3 => "不选择选项",
+            _ => "优先选择第一个选项",
+        };
+        _engine.Config.AutoSkipConfig.ClickChatOption = opt;
+        _engine.SaveConfig();
+        _logger.LogInformation("自动剧情选项策略已切换为：{Opt}", opt);
+    }
+
+    private void OnGameLangChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (_syncingToggles || GameLangCombo is null || _engine is null) return;
+        var lang = GameLangCombo.SelectedIndex switch
+        {
+            1 => "zh-Hant",
+            2 => "en",
+            _ => "zh-Hans",
+        };
+        _engine.Config.OtherConfig.GameCultureInfoName = lang;
+        _engine.SaveConfig();
+        _logger.LogInformation("游戏语言已切换为：{Lang}", lang);
+    }
+
+    private void OnRunSoloTaskClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button btn) return;
+        var tag = btn.Tag?.ToString();
+
+        switch (tag)
+        {
+            case "AutoDomain":
+                _engine.RunSoloTaskAsync("自动秘境", (rt, ct) => new AutoDomainTask(rt, _engine.Config).RunAsync(new AutoDomainParam(0), ct));
+                break;
+            case "AutoFight":
+                _engine.RunSoloTaskAsync("自动战斗", (rt, ct) => new AutoFightTask(rt, _engine.Config).RunAsync(new AutoFightParam(_engine.Config.AutoFightConfig.StrategyName, _engine.Config.AutoFightConfig), ct));
+                break;
+            case "AutoWood":
+                _engine.RunSoloTaskAsync("自动伐木", (rt, ct) => new AutoWoodTask(rt, _engine.Config).RunAsync(new WoodTaskParam(), ct));
+                break;
+            case "AutoLeyLine":
+                _engine.RunSoloTaskAsync("自动地脉花", (rt, ct) => new AutoLeyLineOutcropTask(rt, _engine.Config).RunAsync(new AutoLeyLineOutcropParam(), ct));
+                break;
+            case "AutoBoss":
+                _engine.RunSoloTaskAsync("自动讨伐首领", (rt, ct) => new AutoBossTask(rt, _engine.Config).RunAsync(new AutoBossParam(), ct));
+                break;
+            case "SereniteaPot":
+                _engine.RunSoloTaskAsync("尘歌壶一键收取", (rt, ct) => new BetterGenshinImpact.GameTask.Common.Job.GoToSereniteaPotTask(rt, _engine.Config).RunAsync(new BetterGenshinImpact.GameTask.Common.Job.SereniteaPotParam(), ct));
+                break;
+        }
+    }
+
+    private void OnRunOneDragonClick(object? sender, RoutedEventArgs e)
+    {
+        _engine.RunSoloTaskAsync("一条龙", async (rt, ct) =>
+        {
+            if (OdAutoDomain.IsChecked == true)
+            {
+                await new AutoDomainTask(rt, _engine.Config).RunAsync(new AutoDomainParam(0), ct);
+            }
+            if (OdSereniteaPot.IsChecked == true)
+            {
+                await new BetterGenshinImpact.GameTask.Common.Job.GoToSereniteaPotTask(rt, _engine.Config).RunAsync(new BetterGenshinImpact.GameTask.Common.Job.SereniteaPotParam(), ct);
+            }
+        });
+    }
+
+    private void OnRefreshPathingClick(object? sender, RoutedEventArgs e) => RefreshPathingFiles();
+
+    private void OnRunSelectedPathingClick(object? sender, RoutedEventArgs e)
+    {
+        if (PathingFilesList.SelectedItem is not string relPath)
+        {
+            _logger.LogWarning("请先选择一条地图追踪路线 (.json)。");
+            return;
+        }
+        var fullPath = Path.Combine(AppContext.BaseDirectory, "User", "AutoPathing", relPath);
+        _engine.RunSoloTaskAsync($"地图追踪: {relPath}", (rt, ct) =>
+        {
+            var task = BetterGenshinImpact.GameTask.AutoPathing.Model.PathingTask.BuildFromFilePath(fullPath);
+            return new PathExecutor(rt, _engine.Config, ct).Pathing(task);
+        });
+    }
+
+    private void OnStopTaskClick(object? sender, RoutedEventArgs e) => _engine.StopCurrentTask();
+
+    private void OnAutoFillPlayCoverPathClick(object? sender, RoutedEventArgs e)
+    {
+        var apps = _engine.DetectInstalledPlayCoverApps();
+        if (apps.Count > 0)
+        {
+            PlayCoverPathBox.Text = apps[0];
+            _logger.LogInformation("已自动填入 PlayCover 原神路径：{Path}", apps[0]);
+        }
+        else
+        {
+            _logger.LogWarning("未在默认 PlayCover 目录找到原神 .app。");
+        }
+    }
+
+    private void OnSaveSettingsClick(object? sender, RoutedEventArgs e)
+    {
+        _engine.Config.GenshinStartConfig.InstallPath = PlayCoverPathBox.Text ?? string.Empty;
+        _engine.SaveConfig();
+        _logger.LogInformation("设置已保存。");
+    }
+
+    private void OnThemeChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (ThemeCombo is null || Application.Current is null) return;
+        Application.Current.RequestedThemeVariant = ThemeCombo.SelectedIndex switch
+        {
+            1 => ThemeVariant.Dark,
+            2 => ThemeVariant.Light,
+            _ => ThemeVariant.Default,
+        };
+    }
+
+    private void OnToggleLogClick(object? sender, RoutedEventArgs e)
+    {
+        LogDrawer.IsVisible = !LogDrawer.IsVisible;
+    }
+
+    private async void OnCopyLogClick(object? sender, RoutedEventArgs e)
+    {
+        var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
+        if (clipboard is null) return;
+        var text = string.Join(Environment.NewLine,
+            UiLogSink.Instance.Entries.Select(x => $"{x.Timestamp} {x.Level} {x.Message}"));
+        await clipboard.SetTextAsync(text);
+    }
+
+    private void OnClearLogClick(object? sender, RoutedEventArgs e)
+    {
+        UiLogSink.Instance.Clear();
+    }
+}
